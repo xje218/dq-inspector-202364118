@@ -278,7 +278,7 @@ function tab(id,btn){
 function renderAll(){renderKpis();renderRecon();renderCatalog();renderRules();renderChanges();}
 function renderKpis(){
   const s=DATA.summary, items=[
-    ['三表+增量行数', s.rows.products+s.rows.customers+s.rows.orders+s.rows.refunds],
+    ['三表+增量行数', s['行数'].products+s['行数'].customers+s['行数'].orders+s['行数'].refunds],
     ['v1 质量总分', s['v1总分']],['v2 质量总分', s['v2总分']],
     ['v1 规则数', Object.keys(s['v1规则命中']).length],['v2 规则数', Object.keys(s['v2规则命中']).length],
     ['人工样本问题行', s['人工样本问题数']+'/40'],
