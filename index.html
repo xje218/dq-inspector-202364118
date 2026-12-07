@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数据资产目录与质量巡检助手｜202364118-徐巾儿</title>
+<style>
+  :root{--bg:#f5f7fb;--card:#ffffff;--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--blue:#2563eb;--amber:#d97706;--red:#dc2626;--green:#059669}
+  *{box-sizing:border-box}body{margin:0;font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:linear-gradient(120deg,#1e3a8a,#2563eb);color:#fff;padding:20px 32px}
+  header h1{margin:0;font-size:22px}header p{margin:6px 0 0;font-size:13px;opacity:.85}
+  .wrap{max-width:1240px;margin:0 auto;padding:24px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:18px;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+  .login{max-width:420px;margin:80px auto}.login h2{margin-top:0}
+  label{display:block;font-size:13px;margin:12px 0 6px;color:var(--muted)}
+  input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:6px;font-size:14px;background:#fff}
+  button{background:var(--blue);color:#fff;border:0;border-radius:6px;padding:10px 18px;font-size:14px;cursor:pointer;margin-top:16px}
+  button.ghost{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+  button:hover{opacity:.9}
+  .err{color:var(--red);font-size:13px;margin-top:10px;min-height:18px}
+  .hint{font-size:12px;color:var(--muted);background:#f3f4f6;border-radius:6px;padding:10px 12px;margin-top:14px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+  .kpi{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:16px}
+  .kpi b{display:block;font-size:26px;color:var(--blue)}.kpi span{font-size:12px;color:var(--muted)}
+  h2{font-size:18px;margin:0 0 14px;border-left:4px solid var(--blue);padding-left:10px}
+  table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}
+  th{background:#f1f5f9;position:sticky;top:0}.scroll{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+  .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#dbeafe;color:#1e40af}
+  .tag.amber{background:#fef3c7;color:#92400e}.tag.red{background:#fee2e2;color:#991b1b}.tag.green{background:#d1fae5;color:#065f46}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .tabs button{background:#fff;color:var(--ink);border:1px solid var(--line);margin:0;padding:8px 14px}
+  .tabs button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .section{display:none}.section.on{display:block}
+  .chart{width:100%;overflow:auto}.chart svg{width:100%;height:auto;min-width:900px}
+  .note{font-size:12px;color:var(--muted);line-height:1.7}
+  code{background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:12px}
+</style>
+</head>
+<body>
+<header><h1>企业数据资产目录与质量巡检助手 · v2</h1><p>学号 202364118 ｜ 徐巾儿 ｜ 23级大数据（数据管理方向）班 ｜ 数据快照 2026-12-01 ｜ 演示数据，仅用于课程分析</p></header>
+
+<div id="loginView" class="wrap login card">
+  <h2>登录巡检控制台</h2>
+  <label>用户名</label><input id="user" value="202364118" autocomplete="username">
+  <label>密码</label><input id="pass" type="password" value="A20261015" autocomplete="current-password">
+  <button onclick="doLogin()">登录</button>
+  <div class="err" id="err"></div>
+  <div class="hint">演示账号：<b>202364118</b> ／ 密码：<b>A20261015</b>。本系统为课程离线演示工具，不做真实身份管理，登录状态仅保存在本机浏览器。</div>
+</div>
+
+<div id="appView" class="wrap" style="display:none">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <div><b id="hello"></b><div class="note" id="logintime"></div></div>
+      <button class="ghost" onclick="doLogout()">退出登录</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="on" onclick="tab('overview',this)">总览</button>
+    <button onclick="tab('catalog',this)">资产目录</button>
+    <button onclick="tab('rules',this)">质量巡检</button>
+    <button onclick="tab('charts',this)">可视化</button>
+    <button onclick="tab('change',this)">变更响应</button>
+    <button onclick="tab('run',this)">运行说明</button>
+  </div>
+
+  <div id="overview" class="section on">
+    <div class="card"><h2>关键指标</h2><div class="kpis" id="kpis"></div></div>
+    <div class="card"><h2>人工台账与机器巡检对账（种子 20261015，40 行）</h2><div class="scroll"><table id="reconTable"></table></div>
+      <p class="note">检出率按“命中÷人工标记行数”计算；误报为机器命中但人工未标记的行数。严格日期格式口径在样本内未产生额外命中，全表层面 R06 命中 792 条属于格式统一问题。</p></div>
+  </div>
+
+  <div id="catalog" class="section">
+    <div class="card"><h2>数据资产目录（39 字段 × 11 属性）</h2>
+      <input id="q" placeholder="输入表名、字段名或业务含义检索，例如：pay_amount / 渠道 / 客户" oninput="renderCatalog()">
+      <p class="note" style="margin:10px 0">支持按主题域（表）、字段、业务含义检索；字段含义附判断依据，无法确认项在数据字典中标注“待确认”。</p>
+      <div class="scroll"><table id="catalogTable"></table></div>
+    </div>
+  </div>
+
+  <div id="rules" class="section">
+    <div class="card"><h2>质量规则与命中（v1 17 条 / v2 21 条）</h2>
+      <select id="dimFilter" onchange="renderRules()"><option value="">全部维度</option></select>
+      <div class="scroll" style="margin-top:12px"><table id="ruleTable"></table></div>
+    </div>
+  </div>
+
+  <div id="charts" class="section">
+    <div class="card"><h2>图1 质量维度得分</h2><div class="chart"><svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+<rect width="1280" height="640" fill="#ffffff"/>
+<text x="640.0" y="45" text-anchor="middle" font-size="24" font-family="Microsoft YaHei,SimHei" fill="#222">图1 按质量维度的得分对比（v1 / v2）</text>
+<text x="640" y="72" text-anchor="middle" font-size="13" font-family="Microsoft YaHei" fill="#555">口径：维度得分=100×(1-去重命中行数/受检行数)，数据快照 2026-12-01</text>
+<line x1="90" y1="560.0" x2="1240" y2="560.0" stroke="#e5e7eb"/>
+<text x="78" y="565.0" text-anchor="end" font-size="13" fill="#555">0</text>
+<line x1="90" y1="466.0" x2="1240" y2="466.0" stroke="#e5e7eb"/>
+<text x="78" y="471.0" text-anchor="end" font-size="13" fill="#555">20</text>
+<line x1="90" y1="372.0" x2="1240" y2="372.0" stroke="#e5e7eb"/>
+<text x="78" y="377.0" text-anchor="end" font-size="13" fill="#555">40</text>
+<line x1="90" y1="278.0" x2="1240" y2="278.0" stroke="#e5e7eb"/>
+<text x="78" y="283.0" text-anchor="end" font-size="13" fill="#555">60</text>
+<line x1="90" y1="184.0" x2="1240" y2="184.0" stroke="#e5e7eb"/>
+<text x="78" y="189.0" text-anchor="end" font-size="13" fill="#555">80</text>
+<line x1="90" y1="90.0" x2="1240" y2="90.0" stroke="#e5e7eb"/>
+<text x="78" y="95.0" text-anchor="end" font-size="13" fill="#555">100</text>
+<text x="26" y="325.0" font-size="14" font-family="Microsoft YaHei" fill="#333">得分（分）</text>
+<rect x="126.8" y="124.9" width="53.7" height="435.1" fill="#3b82f6"/>
+<text x="153.6" y="118.9" text-anchor="middle" font-size="12" fill="#333">92.57</text>
+<rect x="188.5" y="135.4" width="53.7" height="424.6" fill="#f59e0b"/>
+<text x="215.3" y="129.4" text-anchor="middle" font-size="12" fill="#333">90.34</text>
+<text x="185.8" y="586" text-anchor="middle" font-size="15" font-family="Microsoft YaHei" fill="#333">完整性</text>
+<rect x="318.5" y="98.2" width="53.7" height="461.8" fill="#3b82f6"/>
+<text x="345.3" y="92.2" text-anchor="middle" font-size="12" fill="#333">98.25</text>
+<rect x="380.2" y="98.2" width="53.7" height="461.8" fill="#f59e0b"/>
+<text x="407.0" y="92.2" text-anchor="middle" font-size="12" fill="#333">98.25</text>
+<text x="377.5" y="586" text-anchor="middle" font-size="15" font-family="Microsoft YaHei" fill="#333">唯一性</text>
+<rect x="510.1" y="154.8" width="53.7" height="405.2" fill="#3b82f6"/>
+<text x="537.0" y="148.8" text-anchor="middle" font-size="12" fill="#333">86.21</text>
+<rect x="571.8" y="127.4" width="53.7" height="432.6" fill="#f59e0b"/>
+<text x="598.7" y="121.4" text-anchor="middle" font-size="12" fill="#333">92.04</text>
+<text x="569.2" y="586" text-anchor="middle" font-size="15" font-family="Microsoft YaHei" fill="#333">有效性</text>
+<rect x="701.8" y="97.1" width="53.7" height="462.9" fill="#3b82f6"/>
+<text x="728.6" y="91.1" text-anchor="middle" font-size="12" fill="#333">98.5</text>
+<rect x="763.5" y="97.1" width="53.7" height="462.9" fill="#f59e0b"/>
+<text x="790.4" y="91.1" text-anchor="middle" font-size="12" fill="#333">98.48</text>
+<text x="760.8" y="586" text-anchor="middle" font-size="15" font-family="Microsoft YaHei" fill="#333">一致性</text>
+<rect x="893.5" y="103.9" width="53.7" height="456.1" fill="#3b82f6"/>
+<text x="920.3" y="97.9" text-anchor="middle" font-size="12" fill="#333">97.04</text>
+<rect x="955.2" y="104.1" width="53.7" height="455.9" fill="#f59e0b"/>
+<text x="982.0" y="98.1" text-anchor="middle" font-size="12" fill="#333">97.0</text>
+<text x="952.5" y="586" text-anchor="middle" font-size="15" font-family="Microsoft YaHei" fill="#333">参照完整性</text>
+<rect x="1085.1" y="98.5" width="53.7" height="461.5" fill="#3b82f6"/>
+<text x="1112.0" y="92.5" text-anchor="middle" font-size="12" fill="#333">98.2</text>
+<rect x="1146.8" y="98.5" width="53.7" height="461.5" fill="#f59e0b"/>
+<text x="1173.7" y="92.5" text-anchor="middle" font-size="12" fill="#333">98.2</text>
+<text x="1144.2" y="586" text-anchor="middle" font-size="15" font-family="Microsoft YaHei" fill="#333">及时性</text>
+<rect x="1050" y="24" width="16" height="16" fill="#3b82f6"/><text x="1072" y="38" font-size="14" fill="#333">v1</text>
+<rect x="1140" y="24" width="16" height="16" fill="#f59e0b"/><text x="1162" y="38" font-size="14" fill="#333">v2</text>
+</svg></div><p class="note">六个维度加权得 0—100 分；v2 因渠道映射与新增规则，有效性得分上升、完整性得分下降。</p></div>
+    <div class="card"><h2>图2 按表记录数与问题数</h2><div class="chart"><svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+<rect width="1280" height="640" fill="#ffffff"/>
+<text x="640.0" y="45" text-anchor="middle" font-size="24" font-family="Microsoft YaHei" fill="#222">图2 按表的记录数与问题数对比（v2）</text>
+<text x="640" y="72" text-anchor="middle" font-size="13" font-family="Microsoft YaHei" fill="#555">口径：问题行数=该表至少命中1条规则的去重行数；记录数含新增退款表</text>
+<line x1="100" y1="550.0" x2="1180" y2="550.0" stroke="#e5e7eb"/>
+<text x="88" y="555.0" text-anchor="end" font-size="12" fill="#555">0</text>
+<text x="1192" y="555.0" font-size="12" fill="#b45309">0</text>
+<line x1="100" y1="458.0" x2="1180" y2="458.0" stroke="#e5e7eb"/>
+<text x="88" y="463.0" text-anchor="end" font-size="12" fill="#555">5199</text>
+<text x="1192" y="463.0" font-size="12" fill="#b45309">981</text>
+<line x1="100" y1="366.0" x2="1180" y2="366.0" stroke="#e5e7eb"/>
+<text x="88" y="371.0" text-anchor="end" font-size="12" fill="#555">10398</text>
+<text x="1192" y="371.0" font-size="12" fill="#b45309">1962</text>
+<line x1="100" y1="274.0" x2="1180" y2="274.0" stroke="#e5e7eb"/>
+<text x="88" y="279.0" text-anchor="end" font-size="12" fill="#555">15598</text>
+<text x="1192" y="279.0" font-size="12" fill="#b45309">2944</text>
+<line x1="100" y1="182.0" x2="1180" y2="182.0" stroke="#e5e7eb"/>
+<text x="88" y="187.0" text-anchor="end" font-size="12" fill="#555">20797</text>
+<text x="1192" y="187.0" font-size="12" fill="#b45309">3925</text>
+<line x1="100" y1="90.0" x2="1180" y2="90.0" stroke="#e5e7eb"/>
+<text x="88" y="95.0" text-anchor="end" font-size="12" fill="#555">25997</text>
+<text x="1192" y="95.0" font-size="12" fill="#b45309">4907</text>
+<text x="22" y="320.0" font-size="14" font-family="Microsoft YaHei" fill="#2563eb">记录数（行）</text>
+<text x="1200" y="320.0" font-size="14" font-family="Microsoft YaHei" fill="#b45309">问题行数（行）</text>
+<rect x="178.3" y="542.9" width="113.4" height="7.1" fill="#93c5fd"/>
+<text x="235.0" y="536.9" text-anchor="middle" font-size="12" fill="#1d4ed8">400</text>
+<circle cx="235.0" cy="550.0" r="7" fill="#f59e0b"/>
+<text x="235.0" y="536.0" text-anchor="middle" font-size="12" fill="#b45309">0</text>
+<text x="235.0" y="578" text-anchor="middle" font-size="15" font-family="Microsoft YaHei" fill="#333">products</text>
+<rect x="448.3" y="505.8" width="113.4" height="44.2" fill="#93c5fd"/>
+<text x="505.0" y="499.8" text-anchor="middle" font-size="12" fill="#1d4ed8">2500</text>
+<circle cx="505.0" cy="465.8" r="7" fill="#f59e0b"/>
+<text x="505.0" y="451.8" text-anchor="middle" font-size="12" fill="#b45309">898</text>
+<text x="505.0" y="578" text-anchor="middle" font-size="15" font-family="Microsoft YaHei" fill="#333">customers_v2</text>
+<rect x="718.3" y="90.0" width="113.4" height="460.0" fill="#93c5fd"/>
+<text x="775.0" y="84.0" text-anchor="middle" font-size="12" fill="#1d4ed8">25997</text>
+<circle cx="775.0" cy="90.0" r="7" fill="#f59e0b"/>
+<text x="775.0" y="76.0" text-anchor="middle" font-size="12" fill="#b45309">4907</text>
+<text x="775.0" y="578" text-anchor="middle" font-size="15" font-family="Microsoft YaHei" fill="#333">orders</text>
+<rect x="988.3" y="546.5" width="113.4" height="3.5" fill="#93c5fd"/>
+<text x="1045.0" y="540.5" text-anchor="middle" font-size="12" fill="#1d4ed8">200</text>
+<circle cx="1045.0" cy="547.7" r="7" fill="#f59e0b"/>
+<text x="1045.0" y="533.7" text-anchor="middle" font-size="12" fill="#b45309">25</text>
+<text x="1045.0" y="578" text-anchor="middle" font-size="15" font-family="Microsoft YaHei" fill="#333">refunds</text>
+<polyline points="235.0,550.0 505.0,465.8 775.0,90.0 1045.0,547.7" fill="none" stroke="#f59e0b" stroke-width="3"/>
+</svg></div><p class="note">问题行数为该表至少命中 1 条规则的去重行数；左轴记录数，右轴问题行数。</p></div>
+    <div class="card"><h2>图3 变更前后关键规则命中</h2><div class="chart"><svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+<rect width="1280" height="640" fill="#ffffff"/>
+<text x="640.0" y="45" text-anchor="middle" font-size="24" font-family="Microsoft YaHei" fill="#222">图3 变更前后关键规则命中数对比</text>
+<text x="640" y="72" text-anchor="middle" font-size="13" font-family="Microsoft YaHei" fill="#555">口径：命中记录数；R18/R20/R21 为变更单新增规则</text>
+<line x1="110" y1="550.0" x2="1220" y2="550.0" stroke="#e5e7eb"/>
+<text x="98" y="555.0" text-anchor="end" font-size="12" fill="#555">0</text>
+<line x1="110" y1="458.0" x2="1220" y2="458.0" stroke="#e5e7eb"/>
+<text x="98" y="463.0" text-anchor="end" font-size="12" fill="#555">317</text>
+<line x1="110" y1="366.0" x2="1220" y2="366.0" stroke="#e5e7eb"/>
+<text x="98" y="371.0" text-anchor="end" font-size="12" fill="#555">634</text>
+<line x1="110" y1="274.0" x2="1220" y2="274.0" stroke="#e5e7eb"/>
+<text x="98" y="279.0" text-anchor="end" font-size="12" fill="#555">952</text>
+<line x1="110" y1="182.0" x2="1220" y2="182.0" stroke="#e5e7eb"/>
+<text x="98" y="187.0" text-anchor="end" font-size="12" fill="#555">1269</text>
+<line x1="110" y1="90.0" x2="1220" y2="90.0" stroke="#e5e7eb"/>
+<text x="98" y="95.0" text-anchor="end" font-size="12" fill="#555">1587</text>
+<text x="20" y="320.0" font-size="14" font-family="Microsoft YaHei" fill="#333">命中数（条）</text>
+<rect x="145.5" y="90.0" width="51.8" height="460.0" fill="#60a5fa"/>
+<text x="171.4" y="84.0" text-anchor="middle" font-size="12" fill="#333">1587</text>
+<rect x="205.1" y="550.0" width="51.8" height="0.0" fill="#fb923c"/>
+<text x="231.0" y="544.0" text-anchor="middle" font-size="12" fill="#333">0</text>
+<text x="202.5" y="576" text-anchor="middle" font-size="14" font-family="Microsoft YaHei" fill="#333">R05</text>
+<rect x="330.5" y="320.4" width="51.8" height="229.6" fill="#60a5fa"/>
+<text x="356.4" y="314.4" text-anchor="middle" font-size="12" fill="#333">792</text>
+<rect x="390.1" y="320.4" width="51.8" height="229.6" fill="#fb923c"/>
+<text x="416.0" y="314.4" text-anchor="middle" font-size="12" fill="#333">792</text>
+<text x="387.5" y="576" text-anchor="middle" font-size="14" font-family="Microsoft YaHei" fill="#333">R06</text>
+<rect x="515.5" y="321.3" width="51.8" height="228.7" fill="#60a5fa"/>
+<text x="541.4" y="315.3" text-anchor="middle" font-size="12" fill="#333">789</text>
+<rect x="575.1" y="321.3" width="51.8" height="228.7" fill="#fb923c"/>
+<text x="601.0" y="315.3" text-anchor="middle" font-size="12" fill="#333">789</text>
+<text x="572.5" y="576" text-anchor="middle" font-size="14" font-family="Microsoft YaHei" fill="#333">R14</text>
+<rect x="700.5" y="550.0" width="51.8" height="0.0" fill="#60a5fa"/>
+<text x="726.4" y="544.0" text-anchor="middle" font-size="12" fill="#333">0</text>
+<rect x="760.1" y="289.7" width="51.8" height="260.3" fill="#fb923c"/>
+<text x="786.0" y="283.7" text-anchor="middle" font-size="12" fill="#333">898</text>
+<text x="757.5" y="576" text-anchor="middle" font-size="14" font-family="Microsoft YaHei" fill="#333">R18</text>
+<rect x="885.5" y="550.0" width="51.8" height="0.0" fill="#60a5fa"/>
+<text x="911.4" y="544.0" text-anchor="middle" font-size="12" fill="#333">0</text>
+<rect x="945.1" y="545.7" width="51.8" height="4.3" fill="#fb923c"/>
+<text x="971.0" y="539.7" text-anchor="middle" font-size="12" fill="#333">15</text>
+<text x="942.5" y="576" text-anchor="middle" font-size="14" font-family="Microsoft YaHei" fill="#333">R20</text>
+<rect x="1070.5" y="550.0" width="51.8" height="0.0" fill="#60a5fa"/>
+<text x="1096.4" y="544.0" text-anchor="middle" font-size="12" fill="#333">0</text>
+<rect x="1130.1" y="547.1" width="51.8" height="2.9" fill="#fb923c"/>
+<text x="1156.0" y="541.1" text-anchor="middle" font-size="12" fill="#333">10</text>
+<text x="1127.5" y="576" text-anchor="middle" font-size="14" font-family="Microsoft YaHei" fill="#333">R21</text>
+<rect x="1030" y="24" width="16" height="16" fill="#60a5fa"/><text x="1052" y="38" font-size="14" fill="#333">v1</text>
+<rect x="1120" y="24" width="16" height="16" fill="#fb923c"/><text x="1142" y="38" font-size="14" fill="#333">v2</text>
+</svg></div><p class="note">R05 从 1587 降到 0 是渠道口径统一的结果，不代表质量问题消失。</p></div>
+  </div>
+
+  <div id="change" class="section">
+    <div class="card"><h2>v1 → v2 差异表</h2><div class="scroll"><table id="changeTable"></table></div>
+      <p class="note">被推翻的历史结论：①“渠道只有三种”实际 v1 有 7 种写法；②“订单号是主键、一单一行”实际 25997 行仅 18000 个订单号；③“成本金额不会空”实际 1327 行为空；④“客户编号绝大多数能对上”实际 277 行孤儿；⑤“注册日期格式统一”实际 683 行非标准格式。</p></div>
+  </div>
+
+  <div id="run" class="section">
+    <div class="card"><h2>一键复现</h2>
+      <p class="note">环境：Python 3.10+，仅使用标准库，无需安装依赖。</p>
+      <p><code>python quality_inspection.py --data-root &lt;材料包目录&gt; --output-root &lt;交付包目录&gt;</code></p>
+      <p class="note">脚本按随机种子 20261015 抽取 40 行人工基准，输出规则命中明细、对账表、质量分、敏感性表、v1/v2 差异、数据字典与三张 SVG 图。本页数据由 build_app.py 从上述中间结果自动生成。</p>
+      <p class="note">登录入口：<code>index.html</code> 双击即可离线打开；在线版见仓库 Pages 链接。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {"summary": {"学号姓名": "202364118-徐巾儿", "随机种子": 20261015, "行数": {"products": 400, "customers": 2500, "orders": 25997, "refunds": 200, "customers_v2": 2500}, "订单不同订单数": 18000, "重复组合键组数": 250, "重复组合键多余行数": 250, "v1规则命中": {"R01": 0, "R02": 1327, "R03": 500, "R04": 0, "R05": 1587, "R06": 792, "R07": 1059, "R08": 395, "R09": 277, "R10": 515, "R11": 282, "R12": 195, "R13": 0, "R14": 789, "R15": 683, "R16": 0, "R17": 0}, "v2规则命中": {"R01": 0, "R02": 1327, "R03": 500, "R04": 0, "R05": 0, "R06": 792, "R07": 1059, "R08": 395, "R09": 277, "R10": 515, "R11": 282, "R12": 195, "R13": 0, "R14": 789, "R15": 683, "R16": 0, "R17": 0, "R18": 898, "R19": 0, "R20": 15, "R21": 10}, "v1维度得分": {"完整性": 92.57, "唯一性": 98.25, "有效性": 86.21, "一致性": 98.5, "参照完整性": 97.04, "及时性": 98.2}, "v2维度得分": {"完整性": 90.34, "唯一性": 98.25, "有效性": 92.04, "一致性": 98.48, "参照完整性": 97.0, "及时性": 98.2}, "v1总分": 94.57, "v2总分": 95.28, "对账": [{"问题类型": "空值", "对应规则": "R01", "人工标记行数": 0, "机器命中行数": 0, "命中": 0, "漏报": 0, "误报": 0, "漏报行号": "", "误报行号": "", "差异说明": "口径一致，无差异"}, {"问题类型": "重复", "对应规则": "R03", "人工标记行数": 1, "机器命中行数": 1, "命中": 1, "漏报": 0, "误报": 0, "漏报行号": "", "误报行号": "", "差异说明": "口径一致，无差异"}, {"问题类型": "孤儿外键", "对应规则": "R09+R10", "人工标记行数": 0, "机器命中行数": 0, "命中": 0, "漏报": 0, "误报": 0, "漏报行号": "", "误报行号": "", "差异说明": "口径一致，无差异"}, {"问题类型": "格式不一致", "对应规则": "R05+R06", "人工标记行数": 5, "机器命中行数": 5, "命中": 5, "漏报": 0, "误报": 0, "漏报行号": "", "误报行号": "", "差异说明": "口径一致，无差异"}, {"问题类型": "金额异常", "对应规则": "R07+R08", "人工标记行数": 2, "机器命中行数": 2, "命中": 2, "漏报": 0, "误报": 0, "漏报行号": "", "误报行号": "", "差异说明": "口径一致，无差异"}, {"问题类型": "时间倒挂", "对应规则": "R11", "人工标记行数": 0, "机器命中行数": 0, "命中": 0, "漏报": 0, "误报": 0, "漏报行号": "", "误报行号": "", "差异说明": "口径一致，无差异"}], "渠道原始分布": {"电商": 1228, "线上": 10351, "小程序": 5427, "线下": 7404, "线上商城": 809, "小程序 ": 514, "OFFLINE": 264}, "清洗前后对比": [{"指标": "记录数", "清洗前": 25997, "清洗后": 25747, "变化": -250, "规则说明": "按 (order_id,line_no) 去重，保留首次出现行"}, {"指标": "不同订单数", "清洗前": 18000, "清洗后": 18000, "变化": 0, "规则说明": "去重不改变订单数"}, {"指标": "实付金额合计（元）", "清洗前": 89042174.45, "清洗后": 88155634.42, "变化": -886540.03, "规则说明": "剔除 250 条完全重复行后的金额变化"}, {"指标": "渠道取值种类", "清洗前": 7, "清洗后": 4, "变化": -3, "规则说明": "按 channel_map.csv 映射旧值到新值"}, {"指标": "order_date 标准格式行数", "清洗前": 25205, "清洗后": 25747, "变化": 542, "规则说明": "5 种可解析格式统一为 YYYY-MM-DD；不可解析标待确认"}], "按表统计": [{"表名": "products", "记录数": 400, "问题行数": 0}, {"表名": "customers_v2", "记录数": 2500, "问题行数": 898}, {"表名": "orders", "记录数": 25997, "问题行数": 4907}, {"表名": "refunds", "记录数": 200, "问题行数": 25}], "数据字典字段数": 39, "人工样本问题数": 8}, "rules": [{"规则编号": "R01", "版本": "v1", "规则名称": "订单必填字段非空", "质量维度": "完整性", "判定条件": "order_id/line_no/order_date/product_id/quantity/unit_price/discount_rate/pay_amount/channel/order_status/created_at 任一为空", "严重级别": "高", "涉及表": "orders", "命中记录数": "0", "证据行号(前10)": "", "v1命中": 0, "v2命中": 0}, {"规则编号": "R02", "版本": "v1", "规则名称": "成本金额缺失观察", "质量维度": "完整性", "判定条件": "cost_amount 为空（可选字段，标待确认，不作缺陷计数）", "严重级别": "低", "涉及表": "orders", "命中记录数": "1327", "证据行号(前10)": "37,45,89,90,163,189,249,259,267,341", "v1命中": 1327, "v2命中": 1327}, {"规则编号": "R03", "版本": "v1", "规则名称": "订单行组合键唯一", "质量维度": "唯一性", "判定条件": "(order_id,line_no) 在全表出现次数>1", "严重级别": "高", "涉及表": "orders", "命中记录数": "500", "证据行号(前10)": "87,132,166,235,263,279,284,298,317,385", "v1命中": 500, "v2命中": 500}, {"规则编号": "R04", "版本": "v1", "规则名称": "客户主键唯一", "质量维度": "唯一性", "判定条件": "customers.customer_id 出现次数>1", "严重级别": "高", "涉及表": "customers", "命中记录数": "0", "证据行号(前10)": "", "v1命中": 0, "v2命中": 0}, {"规则编号": "R05", "版本": "v1", "规则名称": "渠道枚举有效性", "质量维度": "有效性", "判定条件": "channel 不属于 {线上,线下,小程序,电商}（v1 原始写法）", "严重级别": "中", "涉及表": "orders", "命中记录数": "1587", "证据行号(前10)": "7,8,42,86,93,125,139,144,155,188", "v1命中": 1587, "v2命中": 0}, {"规则编号": "R06", "版本": "v1", "规则名称": "订单日期标准格式", "质量维度": "有效性", "判定条件": "order_date 不符合 YYYY-MM-DD（严格口径）", "严重级别": "低", "涉及表": "orders", "命中记录数": "792", "证据行号(前10)": "23,54,69,105,116,132,135,147,195,200", "v1命中": 792, "v2命中": 792}, {"规则编号": "R07", "版本": "v1", "规则名称": "订单数值范围", "质量维度": "有效性", "判定条件": "quantity<=0 或 unit_price<0 或 discount_rate∉[0,1] 或 pay_amount<0", "严重级别": "高", "涉及表": "orders", "命中记录数": "1059", "证据行号(前10)": "36,38,46,110,118,123,137,152,154,176", "v1命中": 1059, "v2命中": 1059}, {"规则编号": "R08", "版本": "v1", "规则名称": "金额勾稽", "质量维度": "一致性", "判定条件": "|pay_amount - unit_price×quantity×(1-discount_rate)|>0.05 元", "严重级别": "高", "涉及表": "orders", "命中记录数": "395", "证据行号(前10)": "79,86,169,210,255,355,509,539,623,643", "v1命中": 395, "v2命中": 395}, {"规则编号": "R09", "版本": "v1", "规则名称": "客户外键可关联", "质量维度": "参照完整性", "判定条件": "customer_id 非空但不在 customers.customer_id", "严重级别": "高", "涉及表": "orders", "命中记录数": "277", "证据行号(前10)": "178,313,517,598,681,709,784,826,900,945", "v1命中": 277, "v2命中": 277}, {"规则编号": "R10", "版本": "v1", "规则名称": "商品外键可关联", "质量维度": "参照完整性", "判定条件": "product_id 非空但不在 products.product_id", "严重级别": "高", "涉及表": "orders", "命中记录数": "515", "证据行号(前10)": "145,225,249,354,401,435,487,514,520,567", "v1命中": 515, "v2命中": 515}, {"规则编号": "R11", "版本": "v1", "规则名称": "订单创建时间不早于下单日", "质量维度": "及时性", "判定条件": "created_at 日期 < order_date 日期（均按可解析口径）", "严重级别": "中", "涉及表": "orders", "命中记录数": "282", "证据行号(前10)": "280,471,528,779,900,920,1020,1064,1089,1441", "v1命中": 282, "v2命中": 282}, {"规则编号": "R12", "版本": "v1", "规则名称": "订单日期不晚于数据快照日", "质量维度": "及时性", "判定条件": "order_date > 2026-12-01", "严重级别": "中", "涉及表": "orders", "命中记录数": "195", "证据行号(前10)": "146,374,412,480,573,729,810,964,1232,1738", "v1命中": 195, "v2命中": 195}, {"规则编号": "R13", "版本": "v1", "规则名称": "线下订单门店非空", "质量维度": "一致性", "判定条件": "channel=线下 且 store_id 为空", "严重级别": "中", "涉及表": "orders", "命中记录数": "0", "证据行号(前10)": "", "v1命中": 0, "v2命中": 0}, {"规则编号": "R14", "版本": "v1", "规则名称": "客户联系方式完整性", "质量维度": "完整性", "判定条件": "phone 或 email 为空（可选字段，低危观察）", "严重级别": "低", "涉及表": "customers", "命中记录数": "789", "证据行号(前10)": "4,8,10,11,15,16,17,20,24,28", "v1命中": 789, "v2命中": 789}, {"规则编号": "R15", "版本": "v1", "规则名称": "客户注册日期格式", "质量维度": "有效性", "判定条件": "register_date 不符合 YYYY-MM-DD", "严重级别": "低", "涉及表": "customers", "命中记录数": "683", "证据行号(前10)": "3,5,10,23,25,32,33,40,60,62", "v1命中": 683, "v2命中": 683}, {"规则编号": "R16", "版本": "v1", "规则名称": "商品状态枚举有效性", "质量维度": "有效性", "判定条件": "products.status 不属于 {在售,停售,缺货}", "严重级别": "中", "涉及表": "products", "命中记录数": "0", "证据行号(前10)": "", "v1命中": 0, "v2命中": 0}, {"规则编号": "R17", "版本": "v1", "规则名称": "商品更新时间不早于创建时间", "质量维度": "及时性", "判定条件": "updated_at < created_at", "严重级别": "中", "涉及表": "products", "命中记录数": "0", "证据行号(前10)": "", "v1命中": 0, "v2命中": 0}, {"规则编号": "R18", "版本": "v2", "规则名称": "新增字段完整性", "质量维度": "完整性", "判定条件": "is_blacklist 为空 或 prefer_channel 为空（低危观察）", "严重级别": "低", "涉及表": "customers_v2", "命中记录数": "898", "证据行号(前10)": "2,4,5,7,9,10,12,13,14,16", "v1命中": 0, "v2命中": 898}, {"规则编号": "R19", "版本": "v2", "规则名称": "新增字段枚举有效性", "质量维度": "有效性", "判定条件": "is_blacklist∉{是,否} 或 prefer_channel∉{线上,线下,小程序,电商} 且非空", "严重级别": "中", "涉及表": "customers_v2", "命中记录数": "0", "证据行号(前10)": "", "v1命中": 0, "v2命中": 0}, {"规则编号": "R20", "版本": "v2", "规则名称": "退款单可关联订单行", "质量维度": "参照完整性", "判定条件": "(order_id,line_no) 不在 orders 组合键中", "严重级别": "高", "涉及表": "refunds", "命中记录数": "15", "证据行号(前10)": "187,188,189,190,191,192,193,194,195,196", "v1命中": 0, "v2命中": 15}, {"规则编号": "R21", "版本": "v2", "规则名称": "退款金额不超过实付", "质量维度": "一致性", "判定条件": "refund_amount > 对应订单行 pay_amount", "严重级别": "高", "涉及表": "refunds", "命中记录数": "10", "证据行号(前10)": "2,3,4,38,58,70,117,134,138,163", "v1命中": 0, "v2命中": 10}], "changes": [{"规则编号": "R01", "v1命中": "0", "v2命中": "0", "变化": "0", "变化原因": ""}, {"规则编号": "R02", "v1命中": "1327", "v2命中": "1327", "变化": "0", "变化原因": ""}, {"规则编号": "R03", "v1命中": "500", "v2命中": "500", "变化": "0", "变化原因": ""}, {"规则编号": "R04", "v1命中": "0", "v2命中": "0", "变化": "0", "变化原因": ""}, {"规则编号": "R05", "v1命中": "1587", "v2命中": "0", "变化": "-1587", "变化原因": "渠道映射后旧值消失，命中下降属口径统一，不代表质量问题消失"}, {"规则编号": "R06", "v1命中": "792", "v2命中": "792", "变化": "0", "变化原因": ""}, {"规则编号": "R07", "v1命中": "1059", "v2命中": "1059", "变化": "0", "变化原因": ""}, {"规则编号": "R08", "v1命中": "395", "v2命中": "395", "变化": "0", "变化原因": ""}, {"规则编号": "R09", "v1命中": "277", "v2命中": "277", "变化": "0", "变化原因": ""}, {"规则编号": "R10", "v1命中": "515", "v2命中": "515", "变化": "0", "变化原因": ""}, {"规则编号": "R11", "v1命中": "282", "v2命中": "282", "变化": "0", "变化原因": ""}, {"规则编号": "R12", "v1命中": "195", "v2命中": "195", "变化": "0", "变化原因": ""}, {"规则编号": "R13", "v1命中": "0", "v2命中": "0", "变化": "0", "变化原因": ""}, {"规则编号": "R14", "v1命中": "789", "v2命中": "789", "变化": "0", "变化原因": ""}, {"规则编号": "R15", "v1命中": "683", "v2命中": "683", "变化": "0", "变化原因": ""}, {"规则编号": "R16", "v1命中": "0", "v2命中": "0", "变化": "0", "变化原因": ""}, {"规则编号": "R17", "v1命中": "0", "v2命中": "0", "变化": "0", "变化原因": ""}, {"规则编号": "R18", "v1命中": "0", "v2命中": "898", "变化": "898", "变化原因": "变更单新增规则，v1 无对应检查"}, {"规则编号": "R19", "v1命中": "0", "v2命中": "0", "变化": "0", "变化原因": "变更单新增规则，v1 无对应检查"}, {"规则编号": "R20", "v1命中": "0", "v2命中": "15", "变化": "15", "变化原因": "变更单新增规则，v1 无对应检查"}, {"规则编号": "R21", "v1命中": "0", "v2命中": "10", "变化": "10", "变化原因": "变更单新增规则，v1 无对应检查"}, {"规则编号": "总分", "v1命中": "94.57", "v2命中": "95.28", "变化": "0.71", "变化原因": "各维度分母扩大且渠道规则命中下降"}], "dictionary": [{"表名": "products", "字段名": "product_id", "业务含义": "商品唯一编号", "数据类型": "文本", "是否必填": "是", "取值范围或约束": "P0001 形式", "来源系统": "商品中心", "责任人": "数据治理专员（临时）", "更新频率": "每日", "敏感级别": "内部", "判断依据": "400 行唯一非空"}, {"表名": "products", "字段名": "product_name", "业务含义": "商品名称", "数据类型": "文本", "是否必填": "是", "取值范围或约束": "—", "来源系统": "商品中心", "责任人": "数据治理专员（临时）", "更新频率": "每日", "敏感级别": "内部", "判断依据": "样本均为中文品名"}, {"表名": "products", "字段名": "category", "业务含义": "商品所属品类", "数据类型": "文本", "是否必填": "是", "取值范围或约束": "8 类，未标准化", "来源系统": "商品中心", "责任人": "数据治理专员（临时）", "更新频率": "每日", "敏感级别": "内部", "判断依据": "样本覆盖背景所述品类"}, {"表名": "products", "字段名": "unit_price", "业务含义": "标准售价（元）", "数据类型": "数值", "是否必填": "是", "取值范围或约束": ">0", "来源系统": "商品中心", "责任人": "数据治理专员（临时）", "更新频率": "每日", "敏感级别": "内部", "判断依据": "样本 239.45/1759.50 等"}, {"表名": "products", "字段名": "cost_price", "业务含义": "标准成本价（元）", "数据类型": "数值", "是否必填": "是", "取值范围或约束": ">0", "来源系统": "商品中心", "责任人": "数据治理专员（临时）", "更新频率": "每日", "敏感级别": "内部", "判断依据": "与售价配套出现"}, {"表名": "products", "字段名": "status", "业务含义": "商品状态", "数据类型": "文本", "是否必填": "是", "取值范围或约束": "在售/停售/缺货", "来源系统": "商品中心", "责任人": "数据治理专员（临时）", "更新频率": "每日", "敏感级别": "内部", "判断依据": "实际取值 3 种"}, {"表名": "products", "字段名": "created_at", "业务含义": "商品建档日期", "数据类型": "日期", "是否必填": "是", "取值范围或约束": "YYYY-MM-DD", "来源系统": "商品中心", "责任人": "数据治理专员（临时）", "更新频率": "每日", "敏感级别": "内部", "判断依据": "400 行均符合"}, {"表名": "products", "字段名": "updated_at", "业务含义": "商品信息更新日期", "数据类型": "日期", "是否必填": "是", "取值范围或约束": ">=created_at", "来源系统": "商品中心", "责任人": "数据治理专员（临时）", "更新频率": "每日", "敏感级别": "内部", "判断依据": "无早于创建日的记录"}, {"表名": "customers", "字段名": "customer_id", "业务含义": "客户唯一编号", "数据类型": "文本", "是否必填": "是", "取值范围或约束": "C00001 形式", "来源系统": "CRM", "责任人": "数据治理专员（临时）", "更新频率": "每日", "敏感级别": "内部", "判断依据": "2500 行唯一非空"}, {"表名": "customers", "字段名": "customer_name", "业务含义": "客户姓名（虚构）", "数据类型": "文本", "是否必填": "是", "取值范围或约束": "—", "来源系统": "CRM", "责任人": "数据治理专员（临时）", "更新频率": "每日", "敏感级别": "敏感", "判断依据": "脱敏虚构姓名"}, {"表名": "customers", "字段名": "gender", "业务含义": "性别", "数据类型": "文本", "是否必填": "否", "取值范围或约束": "男/女/未知", "来源系统": "CRM", "责任人": "数据治理专员（临时）", "更新频率": "每日", "敏感级别": "敏感", "判断依据": "样本取值符合"}, {"表名": "customers", "字段名": "phone", "业务含义": "手机号", "数据类型": "文本", "是否必填": "否", "取值范围或约束": "可能为空/格式不一", "来源系统": "CRM", "责任人": "数据治理专员（临时）", "更新频率": "每日", "敏感级别": "敏感", "判断依据": "114 行为空"}, {"表名": "customers", "字段名": "email", "业务含义": "邮箱", "数据类型": "文本", "是否必填": "否", "取值范围或约束": "可能为空/格式不一", "来源系统": "CRM", "责任人": "数据治理专员（临时）", "更新频率": "每日", "敏感级别": "敏感", "判断依据": "716 行为空"}, {"表名": "customers", "字段名": "city", "业务含义": "所在城市", "数据类型": "文本", "是否必填": "否", "取值范围或约束": "可能为空", "来源系统": "CRM", "责任人": "数据治理专员（临时）", "更新频率": "每日", "敏感级别": "内部", "判断依据": "61 行为空"}, {"表名": "customers", "字段名": "register_date", "业务含义": "CRM 注册日期", "数据类型": "文本", "是否必填": "是", "取值范围或约束": "多种格式，待统一", "来源系统": "CRM", "责任人": "数据治理专员（临时）", "更新频率": "每日", "敏感级别": "内部", "判断依据": "仅 1817 行为 YYYY-MM-DD"}, {"表名": "customers", "字段名": "member_level", "业务含义": "会员等级", "数据类型": "文本", "是否必填": "否", "取值范围或约束": "普通/银卡/金卡/铂金", "来源系统": "CRM", "责任人": "数据治理专员（临时）", "更新频率": "每日", "敏感级别": "内部", "判断依据": "样本 4 档"}, {"表名": "customers", "字段名": "birthday", "业务含义": "出生日期", "数据类型": "文本", "是否必填": "否", "取值范围或约束": "多种格式", "来源系统": "CRM", "责任人": "数据治理专员（临时）", "更新频率": "每日", "敏感级别": "敏感", "判断依据": "含 29/06/1965 等格式"}, {"表名": "orders", "字段名": "order_id", "业务含义": "订单号", "数据类型": "文本", "是否必填": "是", "取值范围或约束": "O+年份+序号", "来源系统": "交易系统", "责任人": "数据治理专员（临时）", "更新频率": "实时", "敏感级别": "内部", "判断依据": "18000 个不同值/25997 行"}, {"表名": "orders", "字段名": "line_no", "业务含义": "订单行号", "数据类型": "整数", "是否必填": "是", "取值范围或约束": "1,2,3…", "来源系统": "交易系统", "责任人": "数据治理专员（临时）", "更新频率": "实时", "敏感级别": "内部", "判断依据": "与 order_id 联合定位"}, {"表名": "orders", "字段名": "order_date", "业务含义": "下单日期", "数据类型": "文本", "是否必填": "是", "取值范围或约束": "5 种格式，待统一", "来源系统": "交易系统", "责任人": "数据治理专员（临时）", "更新频率": "实时", "敏感级别": "内部", "判断依据": "792 行非标准格式"}, {"表名": "orders", "字段名": "customer_id", "业务含义": "下单客户编号", "数据类型": "文本", "是否必填": "否", "取值范围或约束": "可空；应关联 customers", "来源系统": "交易系统", "责任人": "数据治理专员（临时）", "更新频率": "实时", "敏感级别": "内部", "判断依据": "1020 行为空、277 行孤儿"}, {"表名": "orders", "字段名": "product_id", "业务含义": "商品编号", "数据类型": "文本", "是否必填": "是", "取值范围或约束": "应关联 products", "来源系统": "交易系统", "责任人": "数据治理专员（临时）", "更新频率": "实时", "敏感级别": "内部", "判断依据": "515 行孤儿"}, {"表名": "orders", "字段名": "quantity", "业务含义": "购买数量（件）", "数据类型": "整数", "是否必填": "是", "取值范围或约束": ">0", "来源系统": "交易系统", "责任人": "数据治理专员（临时）", "更新频率": "实时", "敏感级别": "内部", "判断依据": "存在负数样本"}, {"表名": "orders", "字段名": "unit_price", "业务含义": "成交单价（元）", "数据类型": "数值", "是否必填": "是", "取值范围或约束": ">=0", "来源系统": "交易系统", "责任人": "数据治理专员（临时）", "更新频率": "实时", "敏感级别": "内部", "判断依据": "126 行为 0"}, {"表名": "orders", "字段名": "discount_rate", "业务含义": "折扣率", "数据类型": "数值", "是否必填": "是", "取值范围或约束": "0—1，0.1=10%", "来源系统": "交易系统", "责任人": "数据治理专员（临时）", "更新频率": "实时", "敏感级别": "内部", "判断依据": "410 行超出区间"}, {"表名": "orders", "字段名": "pay_amount", "业务含义": "实付金额（元）", "数据类型": "数值", "是否必填": "是", "取值范围或约束": "含运费不含税（待确认）", "来源系统": "交易系统", "责任人": "数据治理专员（临时）", "更新频率": "实时", "敏感级别": "内部", "判断依据": "784 行为负"}, {"表名": "orders", "字段名": "cost_amount", "业务含义": "成本金额（元）", "数据类型": "数值", "是否必填": "否", "取值范围或约束": "可空；空≠0", "来源系统": "交易系统", "责任人": "数据治理专员（临时）", "更新频率": "实时", "敏感级别": "内部", "判断依据": "1327 行为空"}, {"表名": "orders", "字段名": "channel", "业务含义": "销售渠道", "数据类型": "文本", "是否必填": "是", "取值范围或约束": "v1 七种写法；v2 映射为四种", "来源系统": "交易系统", "责任人": "数据治理专员（临时）", "更新频率": "实时", "敏感级别": "内部", "判断依据": "线上商城/小程序 /OFFLINE 为不规范写法"}, {"表名": "orders", "字段名": "store_id", "业务含义": "门店编号", "数据类型": "文本", "是否必填": "否", "取值范围或约束": "线下应有值", "来源系统": "交易系统", "责任人": "数据治理专员（临时）", "更新频率": "实时", "敏感级别": "内部", "判断依据": "18153 行为空"}, {"表名": "orders", "字段名": "order_status", "业务含义": "订单状态", "数据类型": "文本", "是否必填": "是", "取值范围或约束": "已完成/已退款/已取消/待支付", "来源系统": "交易系统", "责任人": "数据治理专员（临时）", "更新频率": "实时", "敏感级别": "内部", "判断依据": "4 种取值"}, {"表名": "orders", "字段名": "created_at", "业务含义": "记录创建时间", "数据类型": "日期时间", "是否必填": "是", "取值范围或约束": "YYYY-MM-DD HH:MM:SS", "来源系统": "交易系统", "责任人": "数据治理专员（临时）", "更新频率": "实时", "敏感级别": "内部", "判断依据": "格式统一"}, {"表名": "customers_v2", "字段名": "is_blacklist", "业务含义": "是否黑名单客户", "数据类型": "文本", "是否必填": "是", "取值范围或约束": "是/否", "来源系统": "CRM", "责任人": "数据治理专员（临时）", "更新频率": "每日", "敏感级别": "敏感", "判断依据": "68 行为'是'，2432 行为'否'"}, {"表名": "customers_v2", "字段名": "prefer_channel", "业务含义": "偏好渠道", "数据类型": "文本", "是否必填": "否", "取值范围或约束": "线上/线下/小程序/电商", "来源系统": "CRM", "责任人": "数据治理专员（临时）", "更新频率": "每日", "敏感级别": "敏感", "判断依据": "898 行为空，其余为四种标准值"}, {"表名": "refunds", "字段名": "refund_id", "业务含义": "退款流水号", "数据类型": "文本", "是否必填": "是", "取值范围或约束": "RF00001 形式", "来源系统": "交易系统", "责任人": "数据治理专员（临时）", "更新频率": "实时", "敏感级别": "内部", "判断依据": "200 行唯一"}, {"表名": "refunds", "字段名": "order_id", "业务含义": "原订单号", "数据类型": "文本", "是否必填": "是", "取值范围或约束": "关联 orders", "来源系统": "交易系统", "责任人": "数据治理专员（临时）", "更新频率": "实时", "敏感级别": "内部", "判断依据": "15 行无法关联"}, {"表名": "refunds", "字段名": "line_no", "业务含义": "原订单行号", "数据类型": "整数", "是否必填": "是", "取值范围或约束": "关联 orders", "来源系统": "交易系统", "责任人": "数据治理专员（临时）", "更新频率": "实时", "敏感级别": "内部", "判断依据": "与 order_id 联合定位"}, {"表名": "refunds", "字段名": "refund_date", "业务含义": "退款日期", "数据类型": "日期", "是否必填": "是", "取值范围或约束": "YYYY-MM-DD", "来源系统": "交易系统", "责任人": "数据治理专员（临时）", "更新频率": "实时", "敏感级别": "内部", "判断依据": "样本均为标准格式"}, {"表名": "refunds", "字段名": "refund_amount", "业务含义": "退款金额（元）", "数据类型": "数值", "是否必填": "是", "取值范围或约束": "<= 对应行实付", "来源系统": "交易系统", "责任人": "数据治理专员（临时）", "更新频率": "实时", "敏感级别": "内部", "判断依据": "见 R21 命中"}, {"表名": "refunds", "字段名": "refund_reason", "业务含义": "退款原因", "数据类型": "文本", "是否必填": "是", "取值范围或约束": "七天无理由/质量问题/发错货/其他", "来源系统": "交易系统", "责任人": "数据治理专员（临时）", "更新频率": "实时", "敏感级别": "内部", "判断依据": "四种取值"}], "scores": [{"版本": "v1", "维度": "完整性", "权重": "20", "受检行数": "28497", "去重命中行数": "2116", "维度得分": "92.57", "总分": "94.57"}, {"版本": "v1", "维度": "唯一性", "权重": "15", "受检行数": "28497", "去重命中行数": "500", "维度得分": "98.25", "总分": "94.57"}, {"版本": "v1", "维度": "有效性", "权重": "20", "受检行数": "28897", "去重命中行数": "3985", "维度得分": "86.21", "总分": "94.57"}, {"版本": "v1", "维度": "一致性", "权重": "20", "受检行数": "26397", "去重命中行数": "395", "维度得分": "98.5", "总分": "94.57"}, {"版本": "v1", "维度": "参照完整性", "权重": "15", "受检行数": "26397", "去重命中行数": "782", "维度得分": "97.04", "总分": "94.57"}, {"版本": "v1", "维度": "及时性", "权重": "10", "受检行数": "26397", "去重命中行数": "475", "维度得分": "98.2", "总分": "94.57"}, {"版本": "v2", "维度": "完整性", "权重": "20", "受检行数": "31197", "去重命中行数": "3014", "维度得分": "90.34", "总分": "95.28"}, {"版本": "v2", "维度": "唯一性", "权重": "15", "受检行数": "28497", "去重命中行数": "500", "维度得分": "98.25", "总分": "95.28"}, {"版本": "v2", "维度": "有效性", "权重": "20", "受检行数": "31397", "去重命中行数": "2499", "维度得分": "92.04", "总分": "95.28"}, {"版本": "v2", "维度": "一致性", "权重": "20", "受检行数": "26597", "去重命中行数": "405", "维度得分": "98.48", "总分": "95.28"}, {"版本": "v2", "维度": "参照完整性", "权重": "15", "受检行数": "26597", "去重命中行数": "797", "维度得分": "97.0", "总分": "95.28"}, {"版本": "v2", "维度": "及时性", "权重": "10", "受检行数": "26397", "去重命中行数": "475", "维度得分": "98.2", "总分": "95.28"}], "recon": [{"问题类型": "空值", "对应规则": "R01", "人工标记行数": "0", "机器命中行数": "0", "命中": "0", "漏报": "0", "误报": "0", "漏报行号": "", "误报行号": "", "差异说明": "口径一致，无差异"}, {"问题类型": "重复", "对应规则": "R03", "人工标记行数": "1", "机器命中行数": "1", "命中": "1", "漏报": "0", "误报": "0", "漏报行号": "", "误报行号": "", "差异说明": "口径一致，无差异"}, {"问题类型": "孤儿外键", "对应规则": "R09+R10", "人工标记行数": "0", "机器命中行数": "0", "命中": "0", "漏报": "0", "误报": "0", "漏报行号": "", "误报行号": "", "差异说明": "口径一致，无差异"}, {"问题类型": "格式不一致", "对应规则": "R05+R06", "人工标记行数": "5", "机器命中行数": "5", "命中": "5", "漏报": "0", "误报": "0", "漏报行号": "", "误报行号": "", "差异说明": "口径一致，无差异"}, {"问题类型": "金额异常", "对应规则": "R07+R08", "人工标记行数": "2", "机器命中行数": "2", "命中": "2", "漏报": "0", "误报": "0", "漏报行号": "", "误报行号": "", "差异说明": "口径一致，无差异"}, {"问题类型": "时间倒挂", "对应规则": "R11", "人工标记行数": "0", "机器命中行数": "0", "命中": "0", "漏报": "0", "误报": "0", "漏报行号": "", "误报行号": "", "差异说明": "口径一致，无差异"}]};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function doLogin(){
+  const u=document.getElementById('user').value.trim(), p=document.getElementById('pass').value;
+  if(u==='202364118' && p==='A20261015'){
+    const now=new Date().toLocaleString('zh-CN');
+    localStorage.setItem('dq_session',JSON.stringify({user:u,time:now}));
+    showApp();
+  }else{document.getElementById('err').textContent='用户名或密码错误，请使用页面提示的演示账号。';}
+}
+function doLogout(){localStorage.removeItem('dq_session');document.getElementById('appView').style.display='none';document.getElementById('loginView').style.display='block';}
+function showApp(){
+  const s=JSON.parse(localStorage.getItem('dq_session')||'{}');
+  if(!s.user)return;
+  document.getElementById('loginView').style.display='none';
+  document.getElementById('appView').style.display='block';
+  document.getElementById('hello').textContent='欢迎，'+s.user+'（数据治理专员）';
+  document.getElementById('logintime').textContent='登录时间：'+s.time+'　|　仅课程演示，不含真实个人信息';
+  renderAll();
+}
+function tab(id,btn){
+  document.querySelectorAll('.section').forEach(e=>e.classList.remove('on'));
+  document.querySelectorAll('.tabs button').forEach(e=>e.classList.remove('on'));
+  document.getElementById(id).classList.add('on');btn.classList.add('on');
+}
+function renderAll(){renderKpis();renderRecon();renderCatalog();renderRules();renderChanges();}
+function renderKpis(){
+  const s=DATA.summary, items=[
+    ['三表+增量行数', s.rows.products+s.rows.customers+s.rows.orders+s.rows.refunds],
+    ['v1 质量总分', s['v1总分']],['v2 质量总分', s['v2总分']],
+    ['v1 规则数', Object.keys(s['v1规则命中']).length],['v2 规则数', Object.keys(s['v2规则命中']).length],
+    ['人工样本问题行', s['人工样本问题数']+'/40'],
+    ['重复订单行', s['重复组合键多余行数']],['字典字段数', s['数据字典字段数']]
+  ];
+  document.getElementById('kpis').innerHTML=items.map(x=>'<div class="kpi"><b>'+esc(x[1])+'</b><span>'+esc(x[0])+'</span></div>').join('');
+}
+function renderRecon(){
+  const cols=['问题类型','对应规则','人工标记行数','机器命中行数','命中','漏报','误报','差异说明'];
+  document.getElementById('reconTable').innerHTML='<tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr>'+
+    DATA.recon.map(r=>'<tr>'+cols.map(c=>'<td>'+esc(r[c])+'</td>').join('')+'</tr>').join('');
+}
+function renderCatalog(){
+  const q=(document.getElementById('q')?.value||'').trim().toLowerCase();
+  const rows=DATA.dictionary.filter(r=>!q||[r['表名'],r['字段名'],r['业务含义'],r['取值范围或约束']].join(' ').toLowerCase().includes(q));
+  const cols=['表名','字段名','业务含义','数据类型','是否必填','取值范围或约束','来源系统','敏感级别','判断依据'];
+  document.getElementById('catalogTable').innerHTML='<tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr>'+
+    (rows.length?rows.map(r=>'<tr>'+cols.map(c=>'<td>'+esc(r[c])+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="9">无匹配字段</td></tr>');
+}
+function renderRules(){
+  const sel=document.getElementById('dimFilter');
+  if(sel.options.length===1){[...new Set(DATA.rules.map(r=>r['质量维度']))].forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent=d;sel.appendChild(o);});}
+  const dim=sel.value;
+  const rows=DATA.rules.filter(r=>!dim||r['质量维度']===dim);
+  const cols=['规则编号','规则名称','质量维度','判定条件','严重级别','v1命中','v2命中','证据行号(前10)'];
+  document.getElementById('ruleTable').innerHTML='<tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr>'+
+    rows.map(r=>'<tr>'+cols.map(c=>'<td>'+esc(r[c])+'</td>').join('')+'</tr>').join('');
+}
+function renderChanges(){
+  const cols=['规则编号','v1命中','v2命中','变化','变化原因'];
+  document.getElementById('changeTable').innerHTML='<tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr>'+
+    DATA.changes.map(r=>'<tr>'+cols.map(c=>'<td>'+esc(r[c])+'</td>').join('')+'</tr>').join('');
+}
+if(localStorage.getItem('dq_session'))showApp();
+</script>
+</body>
+</html>
